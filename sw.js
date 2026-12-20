@@ -1,7 +1,7 @@
 // Service worker de MesaGo.
 // Estrategia "red primero": siempre intenta traer la versión más nueva y usa la caché solo sin conexión.
 // Al publicar una versión nueva, cambia VERSION para limpiar las cachés anteriores.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `mesago-${VERSION}`;
 const ASSETS = [
   './',
@@ -28,7 +28,10 @@ self.addEventListener('activate', (e) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('mesago-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      // Recarga las pestañas abiertas para que dejen de mostrar la versión vieja en caché
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((tabs) => tabs.forEach((t) => t.navigate(t.url).catch(() => {}))),
   );
 });
 
